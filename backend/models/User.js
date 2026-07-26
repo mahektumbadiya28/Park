@@ -23,7 +23,8 @@ const userSchema = new mongoose.Schema({
   },
   phone: {
     type: String,
-    required: [true, 'Phone number is required'],
+    // required: [true, 'Phone number is required'],
+    default: "",
     trim: true,
   },
   role: {
@@ -47,7 +48,7 @@ const userSchema = new mongoose.Schema({
 });
 
 // Encrypt password using bcrypt before saving
-userSchema.pre('save', async function() {
+userSchema.pre('save', async function () {
   if (!this.isModified('password')) {
     return;
   }
@@ -56,7 +57,7 @@ userSchema.pre('save', async function() {
 });
 
 // Match user-entered password with hashed password in database
-userSchema.methods.matchPassword = async function(enteredPassword) {
+userSchema.methods.matchPassword = async function (enteredPassword) {
   // Since password is select: false, we have to handle comparison where it was populated manually or select('password')
   return await bcrypt.compare(enteredPassword, this.password);
 };

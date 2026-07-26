@@ -1,11 +1,11 @@
 import ParkingSpot from '../models/ParkingSpot.js';
 
-// @desc   List all approved, available spots
+// @desc   List all available spots
 // @route  GET /api/spots
 export const listSpots = async (req, res) => {
   try {
-    const spots = await ParkingSpot.find({ isApproved: true, isAvailable: true })
-      .populate('provider', 'name email');
+    const spots = await ParkingSpot.find({ isAvailable: true })
+      .populate('ownerId', 'name email');
     res.json({ success: true, count: spots.length, data: spots });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -16,7 +16,7 @@ export const listSpots = async (req, res) => {
 // @route  GET /api/spots/:id
 export const getSpot = async (req, res) => {
   try {
-    const spot = await ParkingSpot.findById(req.params.id).populate('provider', 'name email');
+    const spot = await ParkingSpot.findById(req.params.id).populate('ownerId', 'name email');
     if (!spot) return res.status(404).json({ success: false, message: 'Spot not found' });
     res.json({ success: true, data: spot });
   } catch (err) {
@@ -28,7 +28,18 @@ export const getSpot = async (req, res) => {
 // @route  POST /api/spots
 export const createSpot = async (req, res) => {
   try {
-    const spot = await ParkingSpot.create({ ...req.body, provider: req.user._id });
+    const { address, pricePerHour, hourlyRate, totalSlots, latitude, longitude, title, availableFrom, availableTill } = req.body;
+    const spot = await ParkingSpot.create({
+      ownerId: req.user._id,
+      title: title || address,
+      address,
+      hourlyRate: hourlyRate || pricePerHour,
+      totalSlots: totalSlots || 1,
+      latitude: latitude || 23.0225,
+      longitude: longitude || 72.5714,
+      availableFrom: availableFrom || '08:00',
+      availableTill: availableTill || '22:00',
+    });
     res.status(201).json({ success: true, data: spot });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
@@ -39,7 +50,7 @@ export const createSpot = async (req, res) => {
 // @route  GET /api/spots/mine
 export const mySpots = async (req, res) => {
   try {
-    const spots = await ParkingSpot.find({ provider: req.user._id });
+    const spots = await ParkingSpot.find({ ownerId: req.user._id });
     res.json({ success: true, count: spots.length, data: spots });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -51,7 +62,7 @@ export const mySpots = async (req, res) => {
 export const updateSpot = async (req, res) => {
   try {
     const spot = await ParkingSpot.findOneAndUpdate(
-      { _id: req.params.id, provider: req.user._id },
+      { _id: req.params.id, ownerId: req.user._id },
       req.body,
       { new: true, runValidators: true }
     );
@@ -66,7 +77,7 @@ export const updateSpot = async (req, res) => {
 // @route  DELETE /api/spots/:id
 export const deleteSpot = async (req, res) => {
   try {
-    const spot = await ParkingSpot.findOneAndDelete({ _id: req.params.id, provider: req.user._id });
+    const spot = await ParkingSpot.findOneAndDelete({ _id: req.params.id, ownerId: req.user._id });
     if (!spot) return res.status(404).json({ success: false, message: 'Spot not found or unauthorized' });
     res.json({ success: true, message: 'Spot removed' });
   } catch (err) {
@@ -74,14 +85,14 @@ export const deleteSpot = async (req, res) => {
   }
 };
 
-// @desc   Admin: approve or reject a spot
+// @desc   Admin: toggle spot availability
 // @route  PATCH /api/spots/:id/approve
 export const approveSpot = async (req, res) => {
   try {
     const { approved } = req.body;
     const spot = await ParkingSpot.findByIdAndUpdate(
       req.params.id,
-      { isApproved: approved },
+      { isAvailable: approved },
       { new: true }
     );
     if (!spot) return res.status(404).json({ success: false, message: 'Spot not found' });

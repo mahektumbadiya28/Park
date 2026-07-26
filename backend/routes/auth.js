@@ -121,9 +121,7 @@ router.post('/login', async (req, res) => {
 });
 
 router.get('/profile', authMiddleware, async (req, res) => {
-  const userData = req.user.toObject();
-  delete userData.password;
-  return res.json({ success: true, user: userData });
+  return res.json({ success: true, user: req.user });
 });
 
 export default router;
