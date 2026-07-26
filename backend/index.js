@@ -28,6 +28,20 @@ app.use(express.urlencoded({ extended: true }));
 // Connect to MongoDB Atlas (We will create config/db.js next)
 connectDB();
 
+// Route imports
+import authRoutes from './routes/auth.js';
+import spotRoutes from './routes/spots.js';
+import bookingRoutes from './routes/bookings.js';
+import inspectionRoutes from './routes/inspections.js';
+import adminRoutes from './routes/admin.js';
+
+// Mount Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/spots', spotRoutes);
+app.use('/api/bookings', bookingRoutes);
+app.use('/api/inspections', inspectionRoutes);
+app.use('/api/admin', adminRoutes);
+
 // Health Check Endpoint
 app.get('/', (req, res) => {
   res.json({

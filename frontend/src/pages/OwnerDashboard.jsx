@@ -1,54 +1,138 @@
-import React from 'react';
-import { useAuth } from '../context/AuthContext';
-import { LogOut, Car, Search, MapPin } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Car, MapPin, Clock, CheckCircle, XCircle, LayoutDashboard, Settings } from 'lucide-react';
+import DashboardLayout from '../components/DashboardLayout';
+import StatCard from '../components/ui/StatCard';
+import Badge from '../components/ui/Badge';
+import Button from '../components/ui/Button';
+import { listMyBookings, bookingAction } from '../services/parking';
+
+const statusVariant = {
+  pending: 'warning', confirmed: 'info', completed: 'success', cancelled: 'danger',
+};
+
+const NAV = [
+  { icon: LayoutDashboard, label: 'Dashboard', to: '/owner' },
+  { icon: MapPin, label: 'Find Parking', to: '/map' },
+  { icon: Car, label: 'My Vehicles', to: '/owner' },
+  { icon: Settings, label: 'Settings', to: '/owner' },
+];
+
+const fadeUp = (delay = 0) => ({
+  initial: { opacity: 0, y: 20 },
+  animate: { opacity: 1, y: 0 },
+  transition: { delay, duration: 0.4 }
+});
 
 export default function OwnerDashboard() {
-  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchBookings = async () => {
+    try {
+      const data = await listMyBookings();
+      setBookings(Array.isArray(data) ? data : data.data || []);
+    } catch { setBookings([]); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { fetchBookings(); }, []);
+
+  const stats = {
+    total: bookings.length,
+    active: bookings.filter(b => b.status === 'confirmed').length,
+    completed: bookings.filter(b => b.status === 'completed').length,
+    spent: bookings.filter(b => b.status === 'completed').reduce((s, b) => s + (b.totalPrice || 0), 0),
+  };
+
+  const handleCancel = async (id) => {
+    try { await bookingAction(id, 'cancel'); fetchBookings(); }
+    catch (e) { alert(e.message); }
+  };
 
   return (
-    <div className="bg-[#0b0f19] text-gray-100 min-h-screen p-8">
-      <div className="max-w-4xl mx-auto">
-        <header className="flex justify-between items-center mb-12 border-b border-gray-800 pb-6">
-          <div>
-            <h1 className="text-3xl font-extrabold text-white">Owner Dashboard</h1>
-            <p className="text-gray-400 mt-1">Welcome back, {user?.name}!</p>
-          </div>
-          <button
-            onClick={logout}
-            className="flex items-center gap-2 bg-gray-900 border border-gray-800 hover:bg-gray-800 text-gray-300 px-4 py-2 rounded-xl transition-all text-sm font-semibold"
-          >
-            <LogOut className="w-4 h-4" /> Sign Out
-          </button>
-        </header>
-
-        <div className="grid md:grid-cols-2 gap-8">
-          <div className="bg-gray-900/50 backdrop-blur-md border border-gray-800 p-6 rounded-2xl">
-            <div className="flex items-center gap-3 mb-4 text-indigo-400">
-              <Search className="w-6 h-6" />
-              <h2 className="text-lg font-bold text-white">Book Parking Spot</h2>
-            </div>
-            <p className="text-gray-400 text-sm mb-6">
-              Search peer-to-peer spaces nearby and book valets instantly.
-            </p>
-            <button className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-5 rounded-xl text-sm transition-all shadow-lg shadow-indigo-600/10">
-              Find Parking
-            </button>
-          </div>
-
-          <div className="bg-gray-900/50 backdrop-blur-md border border-gray-800 p-6 rounded-2xl">
-            <div className="flex items-center gap-3 mb-4 text-indigo-400">
-              <Car className="w-6 h-6" />
-              <h2 className="text-lg font-bold text-white">My Vehicles</h2>
-            </div>
-            <p className="text-gray-400 text-sm mb-6">
-              Manage your registered cars, licenses, and inspection history.
-            </p>
-            <button className="bg-gray-850 border border-gray-700 hover:bg-gray-800 text-white font-bold py-2.5 px-5 rounded-xl text-sm transition-all">
-              Manage Garage
-            </button>
-          </div>
-        </div>
+    <DashboardLayout navItems={NAV} title="Dashboard">
+      {/* Welcome */}
+      <div className="mb-8">
+        <h2 className="text-2xl font-black text-[var(--text-primary)]">Your Parking Hub 🚗</h2>
+        <p className="text-[var(--text-muted)] mt-1">Track bookings, find spots, and manage your garage from one place.</p>
       </div>
-    </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <StatCard title="Total Bookings" value={stats.total} icon={Car} color="indigo" delay={0} />
+        <StatCard title="Active Now" value={stats.active} icon={Clock} color="cyan" delay={0.1} />
+        <StatCard title="Completed" value={stats.completed} icon={CheckCircle} color="green" delay={0.2} />
+        <StatCard title="Total Spent" value={stats.spent} prefix="₹" icon={MapPin} color="purple" delay={0.3} />
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid sm:grid-cols-2 gap-4 mb-8">
+        <motion.div {...fadeUp(0.1)} className="card-premium p-6 cursor-pointer group" onClick={() => navigate('/map')}>
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+              <MapPin className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <p className="font-bold text-[var(--text-primary)]">Find Parking</p>
+              <p className="text-sm text-[var(--text-muted)]">Browse spots on interactive map</p>
+            </div>
+          </div>
+        </motion.div>
+        <motion.div {...fadeUp(0.15)} className="card-premium p-6 cursor-pointer group" onClick={() => navigate('/payment')}>
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-violet-600 flex items-center justify-center shadow-lg shadow-purple-500/25">
+              <Car className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <p className="font-bold text-[var(--text-primary)]">My Vehicles</p>
+              <p className="text-sm text-[var(--text-muted)]">Manage your garage & history</p>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Bookings Table */}
+      <motion.div {...fadeUp(0.2)} className="card-premium overflow-hidden">
+        <div className="px-6 py-5 border-b border-[var(--border-color)] flex items-center justify-between">
+          <h3 className="font-bold text-[var(--text-primary)]">Recent Bookings</h3>
+          <Badge variant="info">{bookings.length} total</Badge>
+        </div>
+
+        {loading ? (
+          <div className="p-6 space-y-3">
+            {[1, 2, 3].map(i => <div key={i} className="skeleton h-16 w-full" />)}
+          </div>
+        ) : bookings.length === 0 ? (
+          <div className="py-16 text-center">
+            <Car className="w-10 h-10 mx-auto mb-3 text-[var(--text-muted)] opacity-40" />
+            <p className="font-semibold text-[var(--text-primary)]">No bookings yet</p>
+            <p className="text-sm text-[var(--text-muted)] mb-4">Find a spot on the map to get started!</p>
+            <Button size="sm" onClick={() => navigate('/map')} icon={MapPin}>Browse Map</Button>
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--border-color)]">
+            {bookings.map(b => (
+              <div key={b._id} className="flex items-center justify-between px-6 py-4 hover:bg-[var(--bg-card-hover)] transition-colors">
+                <div>
+                  <p className="font-semibold text-sm text-[var(--text-primary)]">{b.parking_spot?.address || 'Parking Spot'}</p>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">₹{b.totalPrice} · {new Date(b.startTime).toLocaleDateString()}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Badge variant={statusVariant[b.status]}>{b.status}</Badge>
+                  {b.status === 'pending' && (
+                    <button onClick={() => handleCancel(b._id)} className="text-red-400 hover:text-red-300 transition-colors p-1">
+                      <XCircle className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </motion.div>
+    </DashboardLayout>
   );
 }

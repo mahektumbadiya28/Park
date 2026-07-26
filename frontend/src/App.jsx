@@ -8,6 +8,10 @@ import OwnerDashboard from './pages/OwnerDashboard';
 import ProviderDashboard from './pages/ProviderDashboard';
 import ValetDashboard from './pages/ValetDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import ParkingMap from './pages/ParkingMap';
+import PaymentPage from './pages/PaymentPage';
+import { ThemeProvider } from './context/ThemeContext';
+import ThemeToggle from './components/ThemeToggle';
 
 // Protected Route Component to enforce role-based access
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -15,7 +19,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
 
   if (loading) {
     return (
-      <div className="bg-[#0b0f19] text-gray-400 min-h-screen flex items-center justify-center">
+      <div className="bg-gray-50 dark:bg-[#0b0f19] text-gray-400 min-h-screen flex items-center justify-center">
         <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin"></div>
       </div>
     );
@@ -54,54 +58,59 @@ const AuthRoute = ({ children }) => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Router>
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/" element={<LandingPage />} />
-          
-          {/* Auth Routes (Redirects if already logged in) */}
-          <Route path="/login" element={<AuthRoute><Login /></AuthRoute>} />
-          <Route path="/register" element={<AuthRoute><Register /></AuthRoute>} />
+    <ThemeProvider>
+      <AuthProvider>
+        <ThemeToggle />
+        <Router>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/" element={<LandingPage />} />
+            
+            {/* Auth Routes (Redirects if already logged in) */}
+            <Route path="/login" element={<AuthRoute><Login /></AuthRoute>} />
+            <Route path="/register" element={<AuthRoute><Register /></AuthRoute>} />
 
-          {/* Role Protected Dashboards */}
-          <Route
-            path="/owner"
-            element={
-              <ProtectedRoute allowedRoles={['owner']}>
-                <OwnerDashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/provider"
-            element={
-              <ProtectedRoute allowedRoles={['provider']}>
-                <ProviderDashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/valet"
-            element={
-              <ProtectedRoute allowedRoles={['valet']}>
-                <ValetDashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute allowedRoles={['admin']}>
-                <AdminDashboard />
-              </ProtectedRoute>
-            }
-          />
+            {/* Role Protected Dashboards */}
+            <Route
+              path="/owner"
+              element={
+                <ProtectedRoute allowedRoles={['owner']}>
+                  <OwnerDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/provider"
+              element={
+                <ProtectedRoute allowedRoles={['provider']}>
+                  <ProviderDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/valet"
+              element={
+                <ProtectedRoute allowedRoles={['valet']}>
+                  <ValetDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <AdminDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/map" element={<ProtectedRoute allowedRoles={['owner']}><ParkingMap /></ProtectedRoute>} />
+            <Route path="/payment" element={<ProtectedRoute allowedRoles={['owner']}><PaymentPage /></ProtectedRoute>} />
 
-          {/* Catch All Redirect */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Router>
-    </AuthProvider>
+            {/* Catch All Redirect */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Router>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
