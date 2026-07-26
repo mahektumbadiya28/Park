@@ -1,6 +1,6 @@
 import User from '../models/User.js';
 import Booking from '../models/Booking.js';
-import ParkingSpot from '../models/ParkingSpot.js';
+import ParkingSpace from '../models/ParkingSpace.js';
 import ParkingAnalytics from '../models/ParkingAnalytics.js';
 
 // @desc   Get admin overview stats
@@ -9,9 +9,9 @@ export const getStats = async (req, res) => {
   try {
     const [totalUsers, totalSpots, totalBookings, pendingSpots] = await Promise.all([
       User.countDocuments(),
-      ParkingSpot.countDocuments(),
+      ParkingSpace.countDocuments(),
       Booking.countDocuments(),
-      ParkingSpot.countDocuments({ isApproved: false }),
+      ParkingSpace.countDocuments({ isApproved: false }),
     ]);
 
     const revenue = await Booking.aggregate([

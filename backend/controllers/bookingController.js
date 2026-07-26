@@ -1,12 +1,12 @@
 import Booking from '../models/Booking.js';
-import ParkingSpot from '../models/ParkingSpot.js';
+import ParkingSpace from '../models/ParkingSpace.js';
 
 // @desc   Create a booking
 // @route  POST /api/bookings
 export const createBooking = async (req, res) => {
   try {
     const { spot: spotId, startTime, endTime, vehicleId } = req.body;
-    const spot = await ParkingSpot.findById(spotId);
+    const spot = await ParkingSpace.findById(spotId);
     if (!spot || !spot.isAvailable) {
       return res.status(400).json({ success: false, message: 'Spot not available' });
     }
@@ -23,7 +23,7 @@ export const createBooking = async (req, res) => {
       totalPrice,
     });
 
-    await ParkingSpot.findByIdAndUpdate(spotId, { isAvailable: false });
+    await ParkingSpace.findByIdAndUpdate(spotId, { isAvailable: false });
     res.status(201).json({ success: true, data: booking });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
@@ -72,10 +72,10 @@ export const bookingAction = async (req, res) => {
       booking.status = 'confirmed';
     } else if (action === 'complete' && (role === 'valet' || role === 'owner')) {
       booking.status = 'completed';
-      await ParkingSpot.findByIdAndUpdate(booking.parking_spot, { isAvailable: true });
+      await ParkingSpace.findByIdAndUpdate(booking.parking_spot, { isAvailable: true });
     } else if (action === 'cancel') {
       booking.status = 'cancelled';
-      await ParkingSpot.findByIdAndUpdate(booking.parking_spot, { isAvailable: true });
+      await ParkingSpace.findByIdAndUpdate(booking.parking_spot, { isAvailable: true });
     } else {
       return res.status(400).json({ success: false, message: 'Invalid action or permission denied' });
     }

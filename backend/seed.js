@@ -13,7 +13,7 @@ dotenv.config();
 // Import models
 import User from './models/User.js';
 import Vehicle from './models/Vehicle.js';
-import ParkingSpot from './models/ParkingSpot.js';
+import ParkingSpace from './models/ParkingSpace.js';
 import Booking from './models/Booking.js';
 import Valet from './models/Valet.js';
 import Payment from './models/Payment.js';
@@ -31,7 +31,7 @@ const seedDatabase = async () => {
     // 1. Clear Existing Data
     await User.deleteMany();
     await Vehicle.deleteMany();
-    await ParkingSpot.deleteMany();
+    await ParkingSpace.deleteMany();
     await Booking.deleteMany();
     await Valet.deleteMany();
     await Payment.deleteMany();
@@ -151,7 +151,7 @@ const seedDatabase = async () => {
 
     // 5. Create Parking Spaces
     console.log('Creating parking spaces...');
-    const parkingSpots = await ParkingSpot.create([
+    const parkingSpots = await ParkingSpace.create([
       {
         ownerId: hostUser._id,
         title: 'Safe Garage near Downtown',

@@ -22,6 +22,18 @@ const valetSchema = new mongoose.Schema({
     default: 0,
     min: [0, 'Experience cannot be negative'],
   },
+  aadhaarNumber: {
+    type: String,
+    trim: true,
+  },
+  documents: {
+    type: [String],
+    default: [],
+  },
+  totalCompletedJobs: {
+    type: Number,
+    default: 0,
+  },
   availability: {
     type: Boolean,
     default: true, // Whether driver is active and ready to accept bookings

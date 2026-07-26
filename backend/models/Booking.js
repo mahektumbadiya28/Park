@@ -9,8 +9,8 @@ const bookingSchema = new mongoose.Schema({
   },
   parkingId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'ParkingSpot',
-    required: [true, 'ParkingSpot parkingId is required'],
+    ref: 'ParkingSpace',
+    required: [true, 'ParkingSpace parkingId is required'],
     index: true,
   },
   vehicleId: {

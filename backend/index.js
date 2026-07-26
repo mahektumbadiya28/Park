@@ -29,18 +29,30 @@ app.use(express.urlencoded({ extended: true }));
 connectDB();
 
 // Route imports
-import authRoutes from './routes/auth.js';
-import spotRoutes from './routes/spots.js';
-import bookingRoutes from './routes/bookings.js';
-import inspectionRoutes from './routes/inspections.js';
-import adminRoutes from './routes/admin.js';
+import authRoutes from './routes/authRoutes.js';
+import userRoutes from './routes/userRoutes.js';
+import vehicleRoutes from './routes/vehicleRoutes.js';
+import parkingRoutes from './routes/parkingRoutes.js';
+import bookingRoutes from './routes/bookingRoutes.js';
+import valetRoutes from './routes/valetRoutes.js';
+import inspectionRoutes from './routes/inspectionRoutes.js';
+import paymentRoutes from './routes/paymentRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import analyticsRoutes from './routes/analyticsRoutes.js';
 
 // Mount Routes
 app.use('/api/auth', authRoutes);
-app.use('/api/spots', spotRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/vehicles', vehicleRoutes);
+app.use('/api/parking', parkingRoutes);
 app.use('/api/bookings', bookingRoutes);
-app.use('/api/inspections', inspectionRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/api/valets', valetRoutes);
+app.use('/api/inspection', inspectionRoutes);
+app.use('/api/payment', paymentRoutes);
+app.use('/api/review', reviewRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 // Health Check Endpoint
 app.get('/', (req, res) => {
@@ -51,14 +63,8 @@ app.get('/', (req, res) => {
   });
 });
 
-// Socket.io Real-time Connection Handler (Placeholder for Phase 10)
-io.on('connection', (socket) => {
-  console.log(`New Socket Client Connected: ${socket.id}`);
-  
-  socket.on('disconnect', () => {
-    console.log(`Socket Client Disconnected: ${socket.id}`);
-  });
-});
+import { setupSocketHandlers } from './services/socketService.js';
+setupSocketHandlers();
 
 // Error handling middleware
 app.use((err, req, res, next) => {

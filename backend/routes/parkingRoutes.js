@@ -2,7 +2,7 @@ import express from 'express';
 import { protect, authorize } from '../middleware/auth.js';
 import {
   listSpots, getSpot, createSpot, mySpots, updateSpot, deleteSpot, approveSpot
-} from '../controllers/spotController.js';
+} from '../controllers/parkingController.js';
 
 const router = express.Router();
 

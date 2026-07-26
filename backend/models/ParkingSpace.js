@@ -75,5 +75,5 @@ const parkingSpotSchema = new mongoose.Schema({
 // Setup 2D sphere index for geo-queries (extremely useful for searching parking spots nearby!)
 parkingSpotSchema.index({ latitude: 1, longitude: 1 });
 
-const ParkingSpot = mongoose.model('ParkingSpot', parkingSpotSchema);
-export default ParkingSpot;
+const ParkingSpace = mongoose.model('ParkingSpace', parkingSpotSchema);
+export default ParkingSpace;
