@@ -4,33 +4,31 @@ const vehicleInspectionSchema = new mongoose.Schema({
   bookingId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Booking',
-    required: [true, 'Booking reference is required for inspection check-ins'],
-    index: true,
+    required: true,
   },
   beforeImages: {
-    type: [String], // Array of 4-side vehicle inspection images (front, back, left, right) captured before parking
-    default: [],
+    front: { type: String, default: '' },
+    rear: { type: String, default: '' },
+    left: { type: String, default: '' },
+    right: { type: String, default: '' },
+    dashboard: { type: String, default: '' },
+    odometer: { type: String, default: '' }
   },
   afterImages: {
-    type: [String], // Array of 4-side vehicle inspection images captured after returning
-    default: [],
+    front: { type: String, default: '' },
+    rear: { type: String, default: '' },
+    left: { type: String, default: '' },
+    right: { type: String, default: '' },
+    dashboard: { type: String, default: '' },
+    odometer: { type: String, default: '' }
   },
   damageDetected: {
     type: Boolean,
     default: false,
   },
-  damageDescription: {
-    type: String,
-    default: '',
-  },
   aiConfidence: {
-    type: Number, // Percentage or float score returned from YOLO damage detection model
-    default: 0,
-    min: 0,
-    max: 100,
+    type: Number, // Percentage 0-100
   }
-}, {
-  timestamps: true,
 });
 
 const VehicleInspection = mongoose.model('VehicleInspection', vehicleInspectionSchema);

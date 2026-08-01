@@ -1,9 +1,13 @@
 import API from './api';
 
-// Parking spots
-export const listSpots = () => API.get('/spots').then((res) => res.data);
-export const createSpot = (spot) => API.post('/spots', spot).then((res) => res.data);
-export const listMySpots = () => API.get('/spots/mine').then((res) => res.data);
+// // Parking spots
+// export const listSpots = () => API.get('/spots').then((res) => res.data);
+// export const createSpot = (spot) => API.post('/spots', spot).then((res) => res.data);
+// export const listMySpots = () => API.get('/spots/mine').then((res) => res.data);
+// Parking spaces
+export const listSpots = () => API.get('/parking').then((res) => res.data);
+export const createSpot = (spot) => API.post('/parking', spot).then((res) => res.data);
+export const listMySpots = () => API.get('/parking/mine').then((res) => res.data);
 
 // Bookings
 export const listMyBookings = () => API.get('/bookings').then((res) => res.data);

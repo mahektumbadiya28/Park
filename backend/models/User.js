@@ -2,9 +2,9 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
 const userSchema = new mongoose.Schema({
-  name: {
+  fullName: {
     type: String,
-    required: [true, 'Name is required'],
+    required: [true, 'Full name is required'],
     trim: true,
   },
   email: {
@@ -23,42 +23,43 @@ const userSchema = new mongoose.Schema({
   },
   phone: {
     type: String,
-    // required: [true, 'Phone number is required'],
     default: "",
     trim: true,
   },
   role: {
     type: String,
-    enum: {
-      values: ['car_owner', 'space_provider', 'valet_driver', 'admin'],
-      message: '{VALUE} is not a valid role',
-    },
+    enum: ['car_owner', 'parking_provider', 'valet_driver', 'admin'],
     default: 'car_owner',
   },
   profileImage: {
     type: String,
     default: '',
   },
+  address: {
+    city: { type: String, trim: true },
+    state: { type: String, trim: true },
+    pincode: { type: String, trim: true },
+  },
   isVerified: {
     type: Boolean,
     default: false,
+  },
+  status: {
+    type: String,
+    enum: ['active', 'inactive', 'banned'],
+    default: 'active',
   }
 }, {
   timestamps: true,
 });
 
-// Encrypt password using bcrypt before saving
 userSchema.pre('save', async function () {
-  if (!this.isModified('password')) {
-    return;
-  }
+  if (!this.isModified('password')) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
 });
 
-// Match user-entered password with hashed password in database
 userSchema.methods.matchPassword = async function (enteredPassword) {
-  // Since password is select: false, we have to handle comparison where it was populated manually or select('password')
   return await bcrypt.compare(enteredPassword, this.password);
 };
 

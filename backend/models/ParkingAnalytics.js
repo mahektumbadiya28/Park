@@ -1,47 +1,33 @@
 import mongoose from 'mongoose';
 
-const parkingAnalyticsSchema = new mongoose.Schema({
+const analyticsSchema = new mongoose.Schema({
   location: {
     type: String,
-    required: [true, 'Regional location name is required for analysis'],
-    trim: true,
-    index: true,
+    required: true,
   },
   date: {
-    type: Date,
-    required: [true, 'Aggregation date is required'],
-    index: true,
+    type: String, // e.g. "2026-07-30"
+    required: true,
   },
-  weather: {
-    type: String,
-    default: 'clear',
-    trim: true,
-  },
-  totalBookings: {
+  bookings: {
     type: Number,
     default: 0,
-    min: 0,
+  },
+  revenue: {
+    type: Number,
+    default: 0,
   },
   averagePrice: {
     type: Number,
     default: 0,
-    min: 0,
   },
   peakHour: {
-    type: String, // e.g. "14:00"
-    trim: true,
+    type: String,
   },
-  parkingDemand: {
-    type: Number, // Scaled demand index (e.g. 1-10) used for ML inputs
-    default: 0,
-    min: 0,
+  weather: {
+    type: String,
   }
-}, {
-  timestamps: true,
 });
 
-// Compound index on location and date for daily record queries
-parkingAnalyticsSchema.index({ location: 1, date: 1 }, { unique: true });
-
-const ParkingAnalytics = mongoose.model('ParkingAnalytics', parkingAnalyticsSchema);
+const ParkingAnalytics = mongoose.model('ParkingAnalytics', analyticsSchema);
 export default ParkingAnalytics;

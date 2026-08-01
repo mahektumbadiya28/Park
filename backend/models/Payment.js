@@ -4,39 +4,31 @@ const paymentSchema = new mongoose.Schema({
   bookingId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Booking',
-    required: [true, 'Booking reference is required for payment records'],
-    index: true,
+    required: true,
   },
-  userId: {
+  ownerId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'User associated with payment is required'],
-    index: true,
+    required: true,
   },
   amount: {
     type: Number,
-    required: [true, 'Payment amount is required'],
-    min: [0, 'Payment amount cannot be negative'],
+    required: true,
   },
   paymentMethod: {
-    type: String, // e.g. 'Stripe', 'Razorpay', 'Card', etc.
-    required: [true, 'Payment method is required'],
+    type: String,
+    enum: ['UPI', 'Card', 'Net Banking', 'Wallet'],
+    required: true,
   },
   transactionId: {
     type: String,
-    required: [true, 'Transaction reference/ID is required'],
+    required: true,
     unique: true,
-    index: true,
   },
   paymentStatus: {
     type: String,
-    enum: ['pending', 'completed', 'failed', 'refunded'],
-    default: 'pending',
-    index: true,
-  },
-  paidAt: {
-    type: Date,
-    default: Date.now,
+    enum: ['Success', 'Pending', 'Failed', 'Refunded'],
+    default: 'Pending',
   }
 }, {
   timestamps: true,

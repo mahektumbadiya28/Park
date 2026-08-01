@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Users, MapPin, BarChart3, TrendingUp, ShieldAlert, LayoutDashboard, Settings } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import DashboardLayout from '../components/DashboardLayout';
 import StatCard from '../components/ui/StatCard';
-import Badge from '../components/ui/Badge';
 import API from '../services/api';
+
+import AdminUsers from './AdminUsers';
+import AdminBookings from './AdminBookings';
+import AdminSettings from './AdminSettings';
 
 const NAV = [
   { icon: LayoutDashboard, label: 'Overview', to: '/admin' },
@@ -14,52 +18,41 @@ const NAV = [
   { icon: Settings, label: 'Settings', to: '/admin' },
 ];
 
-const roleVariant = { car_owner: 'info', space_provider: 'purple', valet_driver: 'warning', admin: 'danger' };
-
 export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
-  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('overview');
-  const [search, setSearch] = useState('');
 
   useEffect(() => {
     (async () => {
       try {
-        const [s, u] = await Promise.all([API.get('/admin/stats'), API.get('/admin/users')]);
+        const s = await API.get('/admin/dashboard');
         setStats(s.data.data);
-        setUsers(u.data.data || []);
       } catch {
-        setStats({ totalUsers: 0, totalSpots: 0, totalBookings: 0, totalRevenue: 0, pendingSpots: 0 });
+        setStats({ totalUsers: 0, totalSpots: 0, totalBookings: 0, totalRevenue: 0, pendingSpots: 0, chartData: [] });
       } finally { setLoading(false); }
     })();
   }, []);
 
-  const filtered = users.filter(u =>
-    u.name?.toLowerCase().includes(search.toLowerCase()) ||
-    u.email?.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const TABS = ['overview', 'users', 'approvals'];
+  const TABS = ['overview', 'users', 'bookings', 'settings', 'approvals'];
 
   return (
     <DashboardLayout navItems={NAV} title="Admin Console">
       <div className="mb-8">
         <h2 className="text-2xl font-black text-[var(--text-primary)]">Command Center ⚡</h2>
-        <p className="text-[var(--text-muted)] mt-1">Monitor platform health, manage users, and approve spots.</p>
+        <p className="text-[var(--text-muted)] mt-1">Monitor platform health, manage users, and configure settings.</p>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 bg-[var(--bg-card-hover)] p-1 rounded-xl mb-8 w-fit">
+      <div className="flex gap-1 bg-[var(--bg-card-hover)] p-1 rounded-xl mb-8 w-fit overflow-x-auto max-w-full no-scrollbar">
         {TABS.map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`px-5 py-2 rounded-lg text-sm font-semibold capitalize transition-all ${
-              activeTab === tab
+            className={`px-5 py-2 rounded-lg text-sm font-semibold capitalize whitespace-nowrap transition-all ${activeTab === tab
                 ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-sm'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-            }`}
+              }`}
           >
             {tab}
           </button>
@@ -78,9 +71,9 @@ export default function AdminDashboard() {
               {stats.pendingSpots} parking spot(s) awaiting your approval. Switch to the "Approvals" tab.
             </motion.div>
           )}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             {loading ? (
-              [1,2,3,4].map(i => <div key={i} className="skeleton h-28 rounded-2xl" />)
+              [1, 2, 3, 4].map(i => <div key={i} className="skeleton h-28 rounded-2xl" />)
             ) : stats && [
               { title: 'Total Users', value: stats.totalUsers, icon: Users, color: 'indigo' },
               { title: 'Total Spots', value: stats.totalSpots, icon: MapPin, color: 'purple' },
@@ -90,54 +83,36 @@ export default function AdminDashboard() {
               <StatCard key={s.title} {...s} delay={i * 0.1} />
             ))}
           </div>
+
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="card-premium p-6">
+            <h3 className="text-lg font-bold text-[var(--text-primary)] mb-6">Revenue Overview</h3>
+            <div className="h-[300px] w-full">
+              {loading ? (
+                <div className="skeleton w-full h-full rounded-xl"></div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={stats?.chartData || []} margin={{ top: 5, right: 20, bottom: 5, left: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" vertical={false} />
+                    <XAxis dataKey="name" stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} />
+                    <YAxis stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `₹${val}`} />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-color)', borderRadius: '12px' }}
+                      itemStyle={{ color: 'var(--text-primary)' }}
+                    />
+                    <Line type="monotone" dataKey="revenue" stroke="#6366f1" strokeWidth={4} dot={{ r: 4, fill: '#6366f1', strokeWidth: 2, stroke: 'var(--bg-card)' }} activeDot={{ r: 6 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </motion.div>
         </>
       )}
 
-      {activeTab === 'users' && (
-        <div>
-          <div className="mb-4">
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search users by name or email…"
-              className="input-premium text-sm px-4 max-w-sm"
-            />
-          </div>
-          <div className="card-premium overflow-hidden">
-            {loading ? (
-              <div className="p-6 space-y-3">{[1,2,3].map(i => <div key={i} className="skeleton h-14 w-full" />)}</div>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--border-color)] text-left">
-                    <th className="p-4 font-semibold text-[var(--text-muted)] text-xs uppercase tracking-wider">User</th>
-                    <th className="p-4 font-semibold text-[var(--text-muted)] text-xs uppercase tracking-wider hidden sm:table-cell">Email</th>
-                    <th className="p-4 font-semibold text-[var(--text-muted)] text-xs uppercase tracking-wider">Role</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map(u => (
-                    <tr key={u._id} className="border-b border-[var(--border-color)] last:border-0 hover:bg-[var(--bg-card-hover)] transition-colors">
-                      <td className="p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                            {u.name?.[0]?.toUpperCase() || 'U'}
-                          </div>
-                          <span className="font-semibold text-[var(--text-primary)]">{u.name}</span>
-                        </div>
-                      </td>
-                      <td className="p-4 text-[var(--text-muted)] hidden sm:table-cell">{u.email}</td>
-                      <td className="p-4">
-                        <Badge variant={roleVariant[u.role] || 'default'}>{u.role}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
-      )}
+      {activeTab === 'users' && <AdminUsers />}
+
+      {activeTab === 'bookings' && <AdminBookings />}
+
+      {activeTab === 'settings' && <AdminSettings />}
 
       {activeTab === 'approvals' && (
         <div className="card-premium py-16 text-center">

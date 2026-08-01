@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CreditCard, Lock, ArrowLeft, CheckCircle, Sparkles, Shield } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import { createOrder, verifyPayment } from '../services/payment';
+import toast from 'react-hot-toast';
 
 function formatCard(val) {
   return val.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})/g, '$1 ').trim();
@@ -11,13 +13,25 @@ function formatCard(val) {
 
 function formatExpiry(val) {
   const clean = val.replace(/\D/g, '').slice(0, 4);
-  return clean.length >= 3 ? `${clean.slice(0,2)} / ${clean.slice(2)}` : clean;
+  return clean.length >= 3 ? `${clean.slice(0, 2)} / ${clean.slice(2)}` : clean;
 }
 
 export default function PaymentPage() {
   const navigate = useNavigate();
+  const { id } = useParams();
   const [form, setForm] = useState({ name: '', card: '', expiry: '', cvv: '' });
   const [step, setStep] = useState('form');
+  const [booking, setBooking] = useState(null);
+
+  React.useEffect(() => {
+    if (id) {
+      import('../services/api').then(({ default: API }) => {
+        API.get(`/bookings/${id}`).then(res => {
+          if (res.data?.success) setBooking(res.data.data);
+        }).catch(err => console.error(err));
+      });
+    }
+  }, [id]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -27,10 +41,24 @@ export default function PaymentPage() {
     }));
   };
 
-  const handlePay = (e) => {
+  const handlePay = async (e) => {
     e.preventDefault();
     setStep('processing');
-    setTimeout(() => setStep('success'), 2200);
+    try {
+      if (id) {
+        const amount = booking?.totalAmount || 120;
+        const order = await createOrder({ bookingId: id, amount, paymentMethod: 'card' });
+        // Verify payment
+        await verifyPayment({ paymentId: order.paymentId, transactionId: order.transactionId, status: 'completed' });
+      } else {
+        // Fake delay for demo without ID
+        await new Promise(res => setTimeout(res, 1500));
+      }
+      setStep('success');
+    } catch (err) {
+      toast.error('Payment failed');
+      setStep('form');
+    }
   };
 
   if (step === 'success') return (
@@ -82,10 +110,10 @@ export default function PaymentPage() {
               </div>
               <div className="flex justify-between items-end">
                 <div>
-                  <p className="text-indigo-200 text-sm mb-1">Parking Spot Booking</p>
-                  <p className="text-indigo-200 text-xs">2 hours · SG Highway</p>
+                  <p className="text-indigo-200 text-sm mb-1">Parking Spot Booking {id && `#${id.slice(-6).toUpperCase()}`}</p>
+                  <p className="text-indigo-200 text-xs">{booking?.duration || 2} hours · {booking?.parkingId?.parkingName || 'SG Highway'}</p>
                 </div>
-                <p className="text-4xl font-black">₹120</p>
+                <p className="text-4xl font-black">₹{booking?.totalAmount || 120}</p>
               </div>
             </div>
           </div>
@@ -122,7 +150,7 @@ export default function PaymentPage() {
               loading={step === 'processing'}
               icon={Lock}
             >
-              {step === 'processing' ? 'Processing secure payment…' : 'Pay ₹120 Securely'}
+              {step === 'processing' ? 'Processing secure payment…' : `Pay ₹${booking?.totalAmount || 120} Securely`}
             </Button>
 
             <div className="flex items-center justify-center gap-4 pt-2">

@@ -7,6 +7,7 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
+import { listSpots } from '../services/parking';
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -24,13 +25,27 @@ const DEMO_SPOTS = [
 
 export default function ParkingMap() {
   const navigate = useNavigate();
-  const [spots] = useState(DEMO_SPOTS);
+  const [spots, setSpots] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState('');
   const [selected, setSelected] = useState(null);
 
+  React.useEffect(() => {
+    listSpots()
+      .then(res => {
+        setSpots(res.data || []);
+        setLoading(false);
+      })
+      .catch(() => {
+        setSpots([]);
+        setLoading(false);
+      });
+  }, []);
+
   const handleBook = (spot) => {
-    setToast(`✅ Booking request sent for "${spot.address.split(',')[0]}"!`);
-    setTimeout(() => setToast(''), 4000);
+    //     setToast(`✅ Booking request sent for "${spot.address.split(',')[0]}"!`);
+    // setTimeout(() => setToast(''), 4000);
+    navigate(`/book/${spot._id}`);
   };
 
   return (
@@ -61,7 +76,19 @@ export default function ParkingMap() {
               <h1 className="font-black text-[var(--text-primary)] flex items-center gap-2">
                 <MapPin className="w-4.5 h-4.5 text-indigo-500" /> Find Parking
               </h1>
-              <p className="text-xs text-[var(--text-muted)]">{spots.filter(s => s.isAvailable).length} spots available</p>
+              <p className="text-xs text-[var(--text-muted)]">{spots.filter(s => s.availableSlots > 0).length} spots available</p>
+            </div>
+          </div>
+
+          <div className="space-y-3 mb-2">
+            <div className="relative">
+              <input type="text" placeholder="Search location..." className="input-premium w-full text-sm py-2.5" />
+            </div>
+            <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+              <Badge variant="outline" className="cursor-pointer whitespace-nowrap bg-[var(--bg-card)]">💰 Price</Badge>
+              <Badge variant="outline" className="cursor-pointer whitespace-nowrap bg-[var(--bg-card)]">📏 Distance</Badge>
+              <Badge variant="outline" className="cursor-pointer whitespace-nowrap bg-[var(--bg-card)]">⭐ Rating</Badge>
+              <Badge variant="info" className="cursor-pointer whitespace-nowrap bg-indigo-500/10">✨ AI Pick</Badge>
             </div>
           </div>
         </div>
@@ -80,19 +107,19 @@ export default function ParkingMap() {
                 ${selected === spot._id
                   ? 'border-indigo-500/40 bg-indigo-500/5'
                   : 'border-[var(--border-color)] hover:border-indigo-500/25 hover:bg-[var(--bg-card-hover)]'}
-                ${!spot.isAvailable ? 'opacity-50' : ''}
+                ${!spot.availableSlots ? 'opacity-50' : ''}
               `}
             >
               <div className="flex justify-between items-start mb-3">
-                <p className="font-semibold text-sm text-[var(--text-primary)] leading-snug">{spot.address}</p>
-                <Badge variant={spot.isAvailable ? 'success' : 'danger'}>{spot.isAvailable ? 'Open' : 'Full'}</Badge>
+                <p className="font-semibold text-sm text-[var(--text-primary)] leading-snug">{spot.parkingName || spot.address}</p>
+                <Badge variant={spot.availableSlots > 0 ? 'success' : 'danger'}>{spot.availableSlots > 0 ? 'Open' : 'Full'}</Badge>
               </div>
               <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] mb-3">
-                <span className="flex items-center gap-1"><DollarSign className="w-3 h-3" />₹{spot.pricePerHour}/hr</span>
-                <span className="flex items-center gap-1"><Star className="w-3 h-3 text-amber-400 fill-amber-400" />{spot.rating}</span>
-                <span>{spot.slots} slots</span>
+                <span className="flex items-center gap-1"><DollarSign className="w-3 h-3" />₹{spot.hourlyPrice}/hr</span>
+                <span className="flex items-center gap-1"><Star className="w-3 h-3 text-amber-400 fill-amber-400" />{spot.rating || '4.5'}</span>
+                <span>{spot.availableSlots}/{spot.totalSlots} slots</span>
               </div>
-              {spot.isAvailable && (
+              {spot.availableSlots > 0 && (
                 <Button size="sm" className="w-full" onClick={(e) => { e.stopPropagation(); handleBook(spot); }}>
                   Book Now
                 </Button>
@@ -109,21 +136,26 @@ export default function ParkingMap() {
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             attribution='&copy; OpenStreetMap contributors'
           />
-          {spots.map(spot => (
-            <Marker key={spot._id} position={[spot.lat, spot.lng]}>
-              <Popup>
-                <div className="min-w-[180px]">
-                  <p className="font-bold text-sm mb-1">{spot.address}</p>
-                  <p className="text-xs text-gray-500 mb-2">₹{spot.pricePerHour}/hr · {spot.isAvailable ? '🟢 Available' : '🔴 Full'}</p>
-                  {spot.isAvailable && (
-                    <button onClick={() => handleBook(spot)} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition-all">
-                      Book This Spot
-                    </button>
-                  )}
-                </div>
-              </Popup>
-            </Marker>
-          ))}
+          {spots.map(spot => {
+            const latitude = spot.location?.latitude || spot.latitude || spot.lat;
+            const longitude = spot.location?.longitude || spot.longitude || spot.lng;
+            if (!latitude || !longitude) return null;
+            return (
+              <Marker key={spot._id} position={[latitude, longitude]}>
+                <Popup>
+                  <div className="min-w-[180px]">
+                    <p className="font-bold text-sm mb-1">{spot.parkingName || spot.address}</p>
+                    <p className="text-xs text-gray-500 mb-2">₹{spot.hourlyPrice}/hr · {spot.availableSlots > 0 ? '🟢 Available' : '🔴 Full'}</p>
+                    {spot.availableSlots > 0 && (
+                      <button onClick={() => handleBook(spot)} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition-all">
+                        Book This Spot
+                      </button>
+                    )}
+                  </div>
+                </Popup>
+              </Marker>
+            );
+          })}
         </MapContainer>
       </main>
     </div>

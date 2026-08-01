@@ -42,9 +42,9 @@ export default function OwnerDashboard() {
 
   const stats = {
     total: bookings.length,
-    active: bookings.filter(b => b.status === 'confirmed').length,
-    completed: bookings.filter(b => b.status === 'completed').length,
-    spent: bookings.filter(b => b.status === 'completed').reduce((s, b) => s + (b.totalPrice || 0), 0),
+    active: bookings.filter(b => b.bookingStatus === 'confirmed').length,
+    completed: bookings.filter(b => b.bookingStatus === 'completed').length,
+    spent: bookings.filter(b => b.bookingStatus === 'completed').reduce((s, b) => s + (b.totalAmount || 0), 0),
   };
 
   const handleCancel = async (id) => {
@@ -115,15 +115,15 @@ export default function OwnerDashboard() {
         ) : (
           <div className="divide-y divide-[var(--border-color)]">
             {bookings.map(b => (
-              <div key={b._id} className="flex items-center justify-between px-6 py-4 hover:bg-[var(--bg-card-hover)] transition-colors">
+              <div key={b._id} onClick={() => ['pending', 'confirmed', 'active', 'moving', 'parked', 'returning'].includes(b.bookingStatus) && navigate(`/tracking/${b._id}`)} className={`flex items-center justify-between px-6 py-4 transition-colors ${['pending', 'confirmed', 'active', 'moving', 'parked', 'returning'].includes(b.bookingStatus) ? 'cursor-pointer hover:bg-[var(--bg-card-hover)]' : ''}`}>
                 <div>
-                  <p className="font-semibold text-sm text-[var(--text-primary)]">{b.parking_spot?.address || 'Parking Spot'}</p>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">₹{b.totalPrice} · {new Date(b.startTime).toLocaleDateString()}</p>
+                  <p className="font-semibold text-sm text-[var(--text-primary)]">{b.parkingId?.parkingName || b.parkingId?.address || 'Parking Spot'}</p>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">₹{b.totalAmount} · {new Date(b.startTime).toLocaleDateString()}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Badge variant={statusVariant[b.status]}>{b.status}</Badge>
-                  {b.status === 'pending' && (
-                    <button onClick={() => handleCancel(b._id)} className="text-red-400 hover:text-red-300 transition-colors p-1">
+                  <Badge variant={statusVariant[b.bookingStatus] || 'info'}>{b.bookingStatus ? b.bookingStatus.replace('_', ' ') : 'unknown'}</Badge>
+                  {b.bookingStatus === 'pending' && (
+                    <button onClick={(e) => { e.stopPropagation(); handleCancel(b._id); }} className="text-red-400 hover:text-red-300 transition-colors p-1">
                       <XCircle className="w-4 h-4" />
                     </button>
                   )}

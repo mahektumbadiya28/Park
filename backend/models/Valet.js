@@ -4,65 +4,41 @@ const valetSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'User ID associated with the valet driver is required'],
-    unique: true,
-    index: true,
+    required: true,
   },
   licenseNumber: {
     type: String,
-    required: [true, 'Driving license number is required'],
-    trim: true,
-  },
-  licenseImage: {
-    type: String, // Cloudinary URL
-    default: '',
-  },
-  experience: {
-    type: Number, // In years
-    default: 0,
-    min: [0, 'Experience cannot be negative'],
+    required: true,
   },
   aadhaarNumber: {
     type: String,
-    trim: true,
+    required: true,
   },
-  documents: {
-    type: [String],
-    default: [],
-  },
-  totalCompletedJobs: {
+  experience: {
     type: Number,
-    default: 0,
-  },
-  availability: {
-    type: Boolean,
-    default: true, // Whether driver is active and ready to accept bookings
-    index: true,
-  },
-  currentLatitude: {
-    type: Number,
-    default: null,
-  },
-  currentLongitude: {
-    type: Number,
-    default: null,
+    required: true,
   },
   rating: {
     type: Number,
-    default: 5.0,
-    min: [0, 'Rating cannot be negative'],
-    max: [5, 'Rating cannot exceed 5'],
+    default: 0,
   },
-  verified: {
+  online: {
     type: Boolean,
     default: false,
-    index: true, // Verified by admin
+  },
+  currentLocation: {
+    latitude: { type: Number },
+    longitude: { type: Number }
+  },
+  completedJobs: {
+    type: Number,
+    default: 0,
+  },
+  totalEarnings: {
+    type: Number,
+    default: 0,
   }
-}, {
-  timestamps: true,
 });
-
-valetSchema.index({ currentLatitude: 1, currentLongitude: 1 });
 
 const Valet = mongoose.model('Valet', valetSchema);
 export default Valet;

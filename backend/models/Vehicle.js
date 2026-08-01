@@ -1,58 +1,42 @@
 import mongoose from 'mongoose';
 
 const vehicleSchema = new mongoose.Schema({
-  userId: {
+  ownerId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'Owner userId is required'],
+    required: [true, 'Owner ID is required'],
     index: true,
   },
   vehicleNumber: {
     type: String,
-    required: [true, 'Vehicle plate number is required'],
+    required: [true, 'Vehicle number is required'],
     unique: true,
     trim: true,
-    uppercase: true, // Forces plate numbers to uppercase
-    index: true,
+    uppercase: true,
   },
   brand: {
     type: String,
-    required: [true, 'Vehicle brand/make is required'],
+    required: [true, 'Brand is required'],
     trim: true,
   },
   model: {
     type: String,
-    required: [true, 'Vehicle model is required'],
+    required: [true, 'Model is required'],
     trim: true,
   },
   color: {
     type: String,
-    required: [true, 'Vehicle color is required'],
     trim: true,
-  },
-  year: {
-    type: Number,
-    required: [true, 'Vehicle manufacture year is required'],
-    min: [1900, 'Year must be after 1900'],
-    max: [new Date().getFullYear() + 1, 'Year cannot be in the far future'],
   },
   vehicleType: {
     type: String,
-    required: [true, 'Vehicle type is required (e.g. Sedan, SUV, Hatchback)'],
-    trim: true,
+    required: true,
   },
-  images: {
-    type: [String],
-    default: [],
-  },
-  insuranceNumber: {
+  rcBook: {
     type: String,
-    trim: true,
+    default: '',
   },
-  registrationCertificate: {
-    type: String, // URL/Cloudinary link
-    trim: true,
-  }
+  images: [{ type: String }],
 }, {
   timestamps: true,
 });

@@ -1,15 +1,15 @@
 import mongoose from 'mongoose';
 
-const parkingSpotSchema = new mongoose.Schema({
-  ownerId: {
+const parkingSpaceSchema = new mongoose.Schema({
+  providerId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'Space provider host ownerId is required'],
+    required: [true, 'Provider ID is required'],
     index: true,
   },
-  title: {
+  parkingName: {
     type: String,
-    required: [true, 'Parking spot title is required'],
+    required: [true, 'Parking Name is required'],
     trim: true,
   },
   description: {
@@ -18,62 +18,58 @@ const parkingSpotSchema = new mongoose.Schema({
   },
   address: {
     type: String,
-    required: [true, 'Parking spot address is required'],
+    required: [true, 'Address is required'],
     trim: true,
   },
-  latitude: {
-    type: Number,
-    required: [true, 'Latitude is required for mapping'],
-    min: [-90, 'Latitude must be between -90 and 90'],
-    max: [90, 'Latitude must be between -90 and 90'],
+  location: {
+    latitude: { type: Number, required: true },
+    longitude: { type: Number, required: true }
   },
-  longitude: {
-    type: Number,
-    required: [true, 'Longitude is required for mapping'],
-    min: [-180, 'Longitude must be between -180 and 180'],
-    max: [180, 'Longitude must be between -180 and 180'],
+  vehicleTypes: {
+    type: [String],
+    default: ['Car'],
   },
   images: {
     type: [String],
     default: [],
   },
-  parkingType: {
-    type: String,
-    enum: {
-      values: ['garage', 'driveway', 'covered', 'open'],
-      message: '{VALUE} is not a valid parking type',
-    },
-    default: 'driveway',
-  },
-  hourlyRate: {
+  totalSlots: {
     type: Number,
-    required: [true, 'Hourly rate is required'],
-    min: [0, 'Rate cannot be negative'],
+    required: true,
   },
-  availableFrom: {
-    type: String, // HH:MM format
-    required: [true, 'Start availability time is required'],
+  availableSlots: {
+    type: Number,
+    required: true,
   },
-  availableTill: {
-    type: String, // HH:MM format
-    required: [true, 'End availability time is required'],
+  hourlyPrice: {
+    type: Number,
+    required: true,
   },
-  isAvailable: {
-    type: Boolean,
-    default: true,
+  dailyPrice: {
+    type: Number,
+  },
+  openingTime: {
+    type: String,
+    required: true,
+  },
+  closingTime: {
+    type: String,
+    required: true,
   },
   rating: {
     type: Number,
     default: 0,
-    min: [0, 'Rating cannot be less than 0'],
-    max: [5, 'Rating cannot exceed 5'],
+  },
+  status: {
+    type: String,
+    enum: ['active', 'inactive'],
+    default: 'active',
   }
 }, {
   timestamps: true,
 });
 
-// Setup 2D sphere index for geo-queries (extremely useful for searching parking spots nearby!)
-parkingSpotSchema.index({ latitude: 1, longitude: 1 });
+parkingSpaceSchema.index({ 'location.latitude': 1, 'location.longitude': 1 });
 
-const ParkingSpace = mongoose.model('ParkingSpace', parkingSpotSchema);
+const ParkingSpace = mongoose.model('ParkingSpace', parkingSpaceSchema);
 export default ParkingSpace;

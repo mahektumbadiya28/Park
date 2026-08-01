@@ -4,24 +4,27 @@ const vehicleTrackingSchema = new mongoose.Schema({
   bookingId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Booking',
-    required: [true, 'Booking reference is required for tracking'],
-    index: true,
+    required: true,
   },
-  latitude: {
-    type: Number,
-    required: [true, 'Latitude is required'],
+  valetId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Valet',
+    required: true,
   },
-  longitude: {
-    type: Number,
-    required: [true, 'Longitude is required'],
+  currentLocation: {
+    latitude: { type: Number, required: true },
+    longitude: { type: Number, required: true }
+  },
+  eta: {
+    type: String, // e.g. "8 Minutes"
   },
   status: {
     type: String,
-    enum: ['car_received', 'moving', 'parked', 'returning', 'completed'],
-    required: [true, 'Tracking status is required'],
+    enum: ['vehicle_received', 'moving_to_parking', 'parked', 'returning', 'delivered'],
+    required: true,
   }
 }, {
-  timestamps: true, // This captures the exact time of the coordinate update
+  timestamps: true,
 });
 
 const VehicleTracking = mongoose.model('VehicleTracking', vehicleTrackingSchema);

@@ -1,62 +1,59 @@
 import mongoose from 'mongoose';
 
 const bookingSchema = new mongoose.Schema({
-  userId: {
+  bookingId: {
+    type: String,
+    required: true,
+    unique: true,
+  },
+  ownerId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: [true, 'Car Owner userId is required'],
-    index: true,
+    required: true,
   },
   parkingId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'ParkingSpace',
-    required: [true, 'ParkingSpace parkingId is required'],
-    index: true,
+    required: true,
   },
   vehicleId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Vehicle',
-    required: [true, 'Vehicle vehicleId is required'],
-    index: true,
+    required: true,
   },
   valetId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User', // Valets are users with role valet_driver
-    default: null,
-    index: true,
+    ref: 'Valet',
   },
   bookingDate: {
-    type: Date,
-    required: [true, 'Booking date is required'],
-    default: Date.now,
+    type: String, // e.g. "2026-07-30"
+    required: true,
   },
   startTime: {
-    type: Date,
-    required: [true, 'Start date/time is required'],
+    type: String,
+    required: true,
   },
   endTime: {
-    type: Date,
-    required: [true, 'End date/time is required'],
-  },
-  status: {
     type: String,
-    enum: {
-      values: ['pending', 'confirmed', 'car_received', 'moving', 'parked', 'returning', 'completed', 'cancelled'],
-      message: '{VALUE} is not a valid booking status',
-    },
-    default: 'pending',
-    index: true,
+    required: true,
+  },
+  duration: {
+    type: Number,
+    required: true,
   },
   totalAmount: {
     type: Number,
-    required: [true, 'Total price amount is required'],
-    min: [0, 'Amount cannot be negative'],
+    required: true,
   },
   paymentStatus: {
     type: String,
-    enum: ['pending', 'paid', 'failed', 'refunded'],
+    enum: ['pending', 'paid', 'refunded', 'failed'],
     default: 'pending',
-    index: true,
+  },
+  bookingStatus: {
+    type: String,
+    enum: ['pending', 'confirmed', 'active', 'completed', 'cancelled'],
+    default: 'pending',
   }
 }, {
   timestamps: true,

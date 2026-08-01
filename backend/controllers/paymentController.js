@@ -1,9 +1,10 @@
 import Payment from '../models/Payment.js';
 import Booking from '../models/Booking.js';
+import ParkingSpace from '../models/ParkingSpace.js';
 
 // @desc    Create a payment order (e.g. Stripe/Razorpay)
 // @route   POST /api/payment/create-order
-export const createOrder = async (req, res) => {
+export const createOrder = async (req, res, next) => {
   try {
     const { bookingId, amount, paymentMethod } = req.body;
 
@@ -17,22 +18,22 @@ export const createOrder = async (req, res) => {
 
     const payment = await Payment.create({
       bookingId,
-      userId: req.user._id,
+      ownerId: req.user._id,
       amount,
-      paymentMethod: paymentMethod || 'card',
+      paymentMethod: paymentMethod === 'card' ? 'Card' : paymentMethod || 'Card',
       transactionId,
-      status: 'pending' // Initial status
+      paymentStatus: 'Pending'
     });
 
     res.status(201).json({ success: true, transactionId, paymentId: payment._id });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 // @desc    Verify payment
 // @route   POST /api/payment/verify
-export const verifyPayment = async (req, res) => {
+export const verifyPayment = async (req, res, next) => {
   try {
     const { paymentId, transactionId, status } = req.body;
 
@@ -42,29 +43,52 @@ export const verifyPayment = async (req, res) => {
     }
 
     // Mock verification
-    payment.status = status || 'completed';
+    payment.paymentStatus = status === 'completed' ? 'Success' : 'Success';
     payment.transactionId = transactionId || payment.transactionId;
     await payment.save();
 
     // Update booking payment status
-    if (payment.status === 'completed') {
+    if (payment.paymentStatus === 'Success') {
       await Booking.findByIdAndUpdate(payment.bookingId, { paymentStatus: 'paid' });
     }
 
     res.json({ success: true, data: payment });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 // @desc    Get payment history for user
 // @route   GET /api/payment/history
-export const getPaymentHistory = async (req, res) => {
+export const getPaymentHistory = async (req, res, next) => {
   try {
-    const payments = await Payment.find({ userId: req.user.id })
+    const payments = await Payment.find({ ownerId: req.user._id })
       .populate('bookingId');
     res.json({ success: true, count: payments.length, data: payments });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Server error' });
+    next(error);
+  }
+};
+
+// @desc    Get payment history for provider
+// @route   GET /api/payment/provider
+export const getProviderPayments = async (req, res, next) => {
+  try {
+    // Find all spaces owned by provider
+    const mySpaces = await ParkingSpace.find({ providerId: req.user._id });
+    const spaceIds = mySpaces.map(s => s._id);
+
+    // Find bookings on those spaces
+    const bookings = await Booking.find({ parkingId: { $in: spaceIds } });
+    const bookingIds = bookings.map(b => b._id);
+
+    // Get payments for those bookings
+    const payments = await Payment.find({ bookingId: { $in: bookingIds } })
+      .populate('bookingId')
+      .populate('ownerId', 'fullName email');
+
+    res.json({ success: true, count: payments.length, data: payments });
+  } catch (error) {
+    next(error);
   }
 };

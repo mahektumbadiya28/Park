@@ -3,8 +3,28 @@ import cors from 'cors';
 import http from 'http';
 import { Server } from 'socket.io';
 import dotenv from 'dotenv';
-import connectDB from './config/db.js';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import compression from 'compression';
+import morgan from 'morgan';
 
+import connectDB from './config/db.js';
+import { notFound, errorHandler } from './middleware/errorMiddleware.js';
+import { getHealthStatus } from './controllers/healthController.js';
+
+// Route imports
+import authRoutes from './routes/authRoutes.js';
+import userRoutes from './routes/userRoutes.js';
+import vehicleRoutes from './routes/vehicleRoutes.js';
+import parkingRoutes from './routes/parkingRoutes.js';
+import bookingRoutes from './routes/bookingRoutes.js';
+import valetRoutes from './routes/valetRoutes.js';
+import inspectionRoutes from './routes/inspectionRoutes.js';
+import paymentRoutes from './routes/paymentRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import analyticsRoutes from './routes/analyticsRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 // Load environment variables
 dotenv.config();
 
@@ -20,26 +40,39 @@ const io = new Server(server, {
   }
 });
 
-// Middlewares
+// Make io accessible in controllers
+app.set('io', io);
+
+// Security & Optimization Middlewares
+app.use(helmet()); // Security headers
 app.use(cors());
+app.use(compression()); // Compress payloads
+app.use(morgan('dev')); // Logging API requests
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+// app.use(mongoSanitize()); // Prevent NoSQL Injection
 
-// Connect to MongoDB Atlas (We will create config/db.js next)
+// Rate Limiting
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  message: { success: false, message: 'Too many requests, please try again later.' }
+});
+app.use('/api', apiLimiter);
+
+// Connect to MongoDB
 connectDB();
 
-// Route imports
-import authRoutes from './routes/authRoutes.js';
-import userRoutes from './routes/userRoutes.js';
-import vehicleRoutes from './routes/vehicleRoutes.js';
-import parkingRoutes from './routes/parkingRoutes.js';
-import bookingRoutes from './routes/bookingRoutes.js';
-import valetRoutes from './routes/valetRoutes.js';
-import inspectionRoutes from './routes/inspectionRoutes.js';
-import paymentRoutes from './routes/paymentRoutes.js';
-import reviewRoutes from './routes/reviewRoutes.js';
-import notificationRoutes from './routes/notificationRoutes.js';
-import analyticsRoutes from './routes/analyticsRoutes.js';
+// Health Check Endpoint
+app.get('/api/health', getHealthStatus);
+
+app.get('/', (req, res) => {
+  res.json({
+    status: 'online',
+    message: 'VolenPark API Gateway',
+    timestamp: new Date()
+  });
+});
 
 // Mount Routes
 app.use('/api/auth', authRoutes);
@@ -53,27 +86,14 @@ app.use('/api/payment', paymentRoutes);
 app.use('/api/review', reviewRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/analytics', analyticsRoutes);
-
-// Health Check Endpoint
-app.get('/', (req, res) => {
-  res.json({
-    status: 'online',
-    message: 'VolenPark API Gateway (ES6 Modules Active)',
-    timestamp: new Date()
-  });
-});
+app.use('/api/admin', adminRoutes);
 
 import { setupSocketHandlers } from './services/socketService.js';
 setupSocketHandlers();
 
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(err.status || 500).json({
-    success: false,
-    message: err.message || 'Internal Server Error'
-  });
-});
+// Global Error Handlers
+app.use(notFound);
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5005;
 

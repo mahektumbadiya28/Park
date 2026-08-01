@@ -39,10 +39,10 @@ const normalizeUserForClient = (user) => {
 // @desc    Register a new user
 // @route   POST /api/auth/register
 export const register = async (req, res) => {
-  const { name, email, password, role } = req.body;
+  const { fullName, email, password, role } = req.body;
 
-  if (!name || !email || !password || !role) {
-    return res.status(400).json({ success: false, message: 'Please provide name, email, password, and role' });
+  if (!fullName || !email || !password || !role) {
+    return res.status(400).json({ success: false, message: 'Please provide fullName, email, password, and role' });
   }
 
   try {
@@ -52,7 +52,7 @@ export const register = async (req, res) => {
     }
 
     const user = await User.create({
-      name,
+      fullName,
       email,
       password,
       role: mapRole(role),
